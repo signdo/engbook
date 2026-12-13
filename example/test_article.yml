@@ -1,0 +1,12 @@
+article:
+  contents:
+  - Paragraph1 word1 word2 word1
+  - Paragraph2 word4 word5 word6
+  title: Test Article
+raw_words:
+  words:
+    word: 单词
+    good: 棒极了
+create_datetime: 2026-12-13 17:04:28.314353058 +08:00:00
+update_datetime: 2026-12-13 17:04:28.314353058 +08:00:00
+owned_book: test
