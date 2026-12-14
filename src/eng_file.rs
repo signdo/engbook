@@ -14,6 +14,7 @@ pub enum EngFileType {
     JSON,
     TOML,
     YAML,
+    TEXT,
 }
 
 #[derive(Debug, Default)]
@@ -43,6 +44,7 @@ impl EngFile {
             Some("json") => EngFileType::JSON,
             Some("toml") => EngFileType::TOML,
             Some("yaml") | Some("yml") => EngFileType::YAML,
+            Some("txt") => EngFileType::TEXT,
             Some(_) | _ => EngFileType::Unknown,
         }
     }
@@ -69,6 +71,16 @@ impl EngFile {
                 let file_contents = fs::read_to_string(&self.file_path)?;
                 Ok(serde_saphyr::from_str(&file_contents)?)
             }
+            EngFileType::TEXT => {
+                let file_contents = fs::read_to_string(&self.file_path)?;
+                let mut eng_struct = EngStruct::new();
+                eng_struct.article.set_contents(&file_contents);
+
+                if let Some(title) = eng_struct.article.contents().get(0).cloned() {
+                    eng_struct.article.set_title(&title);
+                }
+                Ok(eng_struct)
+            }
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
                 "Invalid file name",
@@ -82,17 +94,22 @@ impl EngFile {
                 .write(true)
                 .create_new(true)
                 .open(&self.file_path)?
-                .write_all(serde_json::to_string_pretty(data)?.as_bytes())?),
+                .write_all(data.to_json()?.as_bytes())?),
             EngFileType::TOML => Ok(OpenOptions::new()
                 .write(true)
                 .create_new(true)
                 .open(&self.file_path)?
-                .write_all(toml::to_string_pretty(data)?.as_bytes())?),
+                .write_all(data.to_toml()?.as_bytes())?),
             EngFileType::YAML => Ok(OpenOptions::new()
                 .write(true)
                 .create_new(true)
                 .open(&self.file_path)?
-                .write_all(serde_saphyr::to_string(data)?.as_bytes())?),
+                .write_all(data.to_yaml()?.as_bytes())?),
+            EngFileType::TEXT => Ok(OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&self.file_path)?
+                .write_all(data.to_text().as_bytes())?),
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
                 "Invalid file name",
@@ -106,17 +123,22 @@ impl EngFile {
                 .write(true)
                 .truncate(true)
                 .open(&self.file_path)?
-                .write_all(serde_json::to_string_pretty(data)?.as_bytes())?),
+                .write_all(data.to_json()?.as_bytes())?),
             EngFileType::TOML => Ok(OpenOptions::new()
                 .write(true)
                 .truncate(true)
                 .open(&self.file_path)?
-                .write_all(toml::to_string_pretty(data)?.as_bytes())?),
+                .write_all(data.to_toml()?.as_bytes())?),
             EngFileType::YAML => Ok(OpenOptions::new()
                 .write(true)
                 .truncate(true)
                 .open(&self.file_path)?
-                .write_all(serde_saphyr::to_string(data)?.as_bytes())?),
+                .write_all(data.to_yaml()?.as_bytes())?),
+            EngFileType::TEXT => Ok(OpenOptions::new()
+                .write(true)
+                .truncate(true)
+                .open(&self.file_path)?
+                .write_all(data.to_text().as_bytes())?),
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
                 "Invalid file name",

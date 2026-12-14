@@ -1,3 +1,5 @@
+use std::error::Error;
+
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
@@ -38,5 +40,26 @@ impl EngStruct {
     }
     pub fn owned_book(&self) -> &str {
         &self.owned_book
+    }
+    pub fn to_json(&self) -> serde_json::Result<String> {
+        serde_json::to_string_pretty(self)
+    }
+    pub fn to_toml(&self) -> Result<String, toml::ser::Error> {
+        toml::to_string_pretty(self)
+    }
+    pub fn to_yaml(&self) -> serde_saphyr::ser::Result<String> {
+        serde_saphyr::to_string(self)
+    }
+    pub fn to_text(&self) -> String {
+        let title = self.article.title();
+        let contents = self.article.contents().join("\n");
+        let words = self
+            .raw_words
+            .words()
+            .iter()
+            .map(|(eng, chs)| format!("{eng}\n{chs}\n"))
+            .collect::<Vec<String>>()
+            .join("\n");
+        format!("{title}\n\n{contents}\n\n---\n\n{words}")
     }
 }
