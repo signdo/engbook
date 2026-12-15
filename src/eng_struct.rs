@@ -1,5 +1,3 @@
-use std::error::Error;
-
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
@@ -13,6 +11,12 @@ pub struct EngStruct {
     create_datetime: OffsetDateTime,
     update_datetime: OffsetDateTime,
     owned_book: String,
+}
+
+impl Default for EngStruct {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl EngStruct {
@@ -53,13 +57,14 @@ impl EngStruct {
     pub fn to_text(&self) -> String {
         let title = self.article.title();
         let contents = self.article.contents().join("\n");
-        let words = self
-            .raw_words
-            .words()
-            .iter()
-            .map(|(eng, chs)| format!("{eng}\n{chs}\n"))
-            .collect::<Vec<String>>()
-            .join("\n");
-        format!("{title}\n\n{contents}\n\n---\n\n{words}")
+        format!("{title}\n\n{contents}\n")
+        // let words = self
+        //     .raw_words
+        //     .words()
+        //     .iter()
+        //     .map(|(eng, chs)| format!("{eng}\n{chs}\n"))
+        //     .collect::<Vec<String>>()
+        //     .join("\n");
+        // format!("{title}\n\n{contents}\n\n---\n\n{words}")
     }
 }
