@@ -1,9 +1,12 @@
-use ratatui::{
-    DefaultTerminal,
-    crossterm::event::{self, Event},
-};
+use ratatui::DefaultTerminal;
 
-use crate::{action::ActionMode, action_punch::punch_controller};
+use crate::{
+    action::{ActionMode, Controller},
+    action_info_edit::info_edit_controller::InfoEditController,
+    action_paragraph_edit::paragraph_edit_controller::ParagraphEditController,
+    action_punch::punch_controller::PunchController,
+    action_words_edit::words_edit_controller::WordsEditController,
+};
 
 pub(crate) mod action;
 pub(crate) mod action_info_edit;
@@ -57,13 +60,14 @@ impl App {
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> std::io::Result<()> {
-        let punch_controller = punch_controller::Controller::new();
-
         while !self.exit() {
-            terminal.draw(|frame| punch_controller.draw(frame))?;
-
-            if let Event::Key(key_evnet) = event::read()? {
-                punch_controller.handle_events(self, key_evnet)?;
+            match self.current_mode {
+                ActionMode::PunchMode => PunchController::new().run(terminal, self)?,
+                ActionMode::InfoEditMode => InfoEditController::new().run(terminal, self)?,
+                ActionMode::WordsEditMode => WordsEditController::new().run(terminal, self)?,
+                ActionMode::ParagraphEditMode => {
+                    ParagraphEditController::new().run(terminal, self)?
+                }
             }
         }
         Ok(())

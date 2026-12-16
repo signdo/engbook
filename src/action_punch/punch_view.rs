@@ -3,74 +3,80 @@ use ratatui::{
     layout::{Constraint, Layout},
     style::Stylize,
     text::{Line, Text},
-    widgets::{Block, Paragraph},
+    widgets::{Block, Paragraph, Widget},
 };
 
-use crate::action_punch::punch_model::Model;
-
 #[derive(Default, Debug)]
-pub struct View;
+pub struct PunchView;
 
-impl View {
-    pub fn new() -> Self {
-        Self::default()
-    }
-    pub fn render_main(&self, model: &Model, frame: &mut Frame) {
-        let info_paragraph = Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
+impl Widget for &PunchView {
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer)
+    where
+        Self: Sized,
+    {
+        let [left_area, right_area] =
+            Layout::horizontal([Constraint::Percentage(35), Constraint::Fill(1)]).areas(area);
+
+        let [info_area, words_area] =
+            Layout::vertical([Constraint::Max(6), Constraint::Fill(1)]).areas(left_area);
+
+        Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
             .centered()
             .block(
                 Block::bordered()
                     .title(Line::from(" Information "))
                     .title_bottom(Line::from(vec![" Exit: ".into(), "<Esc>".blue()])),
-            );
-
-        let words_paragraph = Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
+            )
+            .render(info_area, buf);
+        Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
             .centered()
             .block(
                 Block::bordered()
                     .title(Line::from(" Words "))
                     .title_bottom(Line::from(vec![" Exit: ".into(), "<Esc>".blue()])),
-            );
+            )
+            .render(words_area, buf);
 
-        let paragraph1 = Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
+        let [top_area, middle_area, bottom_area] = Layout::vertical([
+            Constraint::Fill(1),
+            Constraint::Fill(1),
+            Constraint::Fill(1),
+        ])
+        .areas(right_area);
+
+        Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
             .centered()
             .block(
                 Block::bordered()
                     .title(Line::from(" Previous "))
                     .title_bottom(Line::from(vec![" Exit: ".into(), "<Esc>".blue()])),
-            );
-        let paragraph2 = Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
+            )
+            .render(top_area, buf);
+        Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
             .centered()
             .block(
                 Block::bordered()
                     .title(Line::from(" Current "))
                     .title_bottom(Line::from(vec![" Exit: ".into(), "<Esc>".blue()])),
-            );
-        let paragraph3 = Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
+            )
+            .render(middle_area, buf);
+        Paragraph::new(Text::from(vec!["Line 1".into(), "Line 2".into()]))
             .centered()
             .block(
                 Block::bordered()
                     .title(Line::from(" Next "))
                     .title_bottom(Line::from(vec![" Exit: ".into(), "<Esc>".blue()])),
-            );
+            )
+            .render(bottom_area, buf);
+    }
+}
 
-        let full_layout = Layout::horizontal([Constraint::Percentage(35), Constraint::Fill(1)]);
-        let [left_area, right_area] = full_layout.areas(frame.area());
+impl PunchView {
+    pub fn new() -> Self {
+        Self::default()
+    }
 
-        let left_layout = Layout::vertical([Constraint::Max(6), Constraint::Fill(1)]);
-        let [info_area, words_area] = left_layout.areas(left_area);
-
-        let right_layout = Layout::vertical([
-            Constraint::Fill(1),
-            Constraint::Fill(1),
-            Constraint::Fill(1),
-        ]);
-        let [top_area, middle_area, bottom_area] = right_layout.areas(right_area);
-
-        frame.render_widget(info_paragraph, info_area);
-        frame.render_widget(words_paragraph, words_area);
-        frame.render_widget(paragraph1, top_area);
-        frame.render_widget(paragraph2, middle_area);
-        frame.render_widget(paragraph3, bottom_area);
+    pub fn draw(&self, frame: &mut Frame) {
+        frame.render_widget(self, frame.area());
     }
 }

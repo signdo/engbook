@@ -1,11 +1,11 @@
 use crate::eng_struct::EngStruct;
 
 #[derive(Default, Debug)]
-pub struct Model {
+pub struct PunchModel {
     eng_struct: EngStruct,
 }
 
-impl Model {
+impl PunchModel {
     pub fn new() -> Self {
         Self::default()
     }
