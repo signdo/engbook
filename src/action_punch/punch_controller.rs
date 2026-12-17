@@ -10,14 +10,11 @@ use crate::{
 };
 
 #[derive(Debug, Default)]
-pub struct PunchController {
-    model: PunchModel,
-    view: PunchView,
-}
+pub struct PunchController(PunchModel);
 
 impl Controller for PunchController {
     fn run(&mut self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
-        terminal.draw(|frame| self.view.draw(frame))?;
+        terminal.draw(|frame| frame.render_widget(&PunchView::default(), frame.area()))?;
         self.handle_events(app)?;
         Ok(())
     }

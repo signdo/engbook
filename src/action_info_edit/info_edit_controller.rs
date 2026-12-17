@@ -10,14 +10,11 @@ use crate::{
 };
 
 #[derive(Default, Debug)]
-pub struct InfoEditController {
-    model: InfoEditModel,
-    view: InfoEditView,
-}
+pub struct InfoEditController(InfoEditModel);
 
 impl Controller for InfoEditController {
     fn run(&mut self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
-        terminal.draw(|frame| self.view.draw(frame))?;
+        terminal.draw(|frame| InfoEditView::new().draw(frame))?;
         self.handle_events(app)?;
         Ok(())
     }

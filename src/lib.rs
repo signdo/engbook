@@ -20,6 +20,10 @@ pub(crate) mod eng_struct;
 pub struct App {
     exit: bool,
     current_mode: ActionMode,
+    punch_controller: Option<PunchController>,
+    info_edit_controller: Option<InfoEditController>,
+    paragraph_edit_controller: Option<ParagraphEditController>,
+    words_edit_controller: Option<WordsEditController>,
 }
 
 impl App {

@@ -9,10 +9,7 @@ use crate::{
 };
 
 #[derive(Default, Debug)]
-pub struct ParagraphEditController {
-    model: ParagraphEditModel,
-    view: ParagraphEditView,
-}
+pub struct ParagraphEditController(ParagraphEditModel);
 
 impl Controller for ParagraphEditController {
     fn run(
@@ -20,7 +17,7 @@ impl Controller for ParagraphEditController {
         terminal: &mut ratatui::DefaultTerminal,
         app: &mut crate::App,
     ) -> std::io::Result<()> {
-        terminal.draw(|frame| self.view.draw(frame))?;
+        terminal.draw(|frame| ParagraphEditView::new().draw(frame))?;
         self.handle_events(app)?;
         Ok(())
     }
