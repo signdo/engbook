@@ -6,6 +6,8 @@ owned_book = "test"
 contents = [
     "Paragraph1 word1 word2 word1",
     "Paragraph2 word4 word5 word6",
+    "Paragraph3 word1 word2 word1",
+    "Paragraph4 word4 word5 word6",
 ]
 title = "Test Article"
 

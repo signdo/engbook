@@ -1,9 +1,8 @@
-use std::io;
+use std::error::Error;
 
-fn main() -> io::Result<()> {
+fn main() -> Result<(), Box<dyn Error>> {
     ratatui::init();
     ratatui::run(|terminal| engbook::App::new().run(terminal))?;
     ratatui::restore();
-    // engbook::App::new().test()?;
     Ok(())
 }

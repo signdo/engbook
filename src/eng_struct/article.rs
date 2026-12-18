@@ -39,6 +39,10 @@ impl Article {
         &self.contents
     }
 
+    pub fn get_content(&self, index: usize) -> Option<&String> {
+        self.contents.get(index)
+    }
+
     pub fn line_count(&self) -> usize {
         self.contents.len()
     }

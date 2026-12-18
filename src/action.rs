@@ -1,3 +1,8 @@
+pub(crate) mod info_edit;
+pub(crate) mod paragraph_edit;
+pub(crate) mod punch;
+pub(crate) mod words_edit;
+
 use std::io::Result;
 
 use ratatui::{
@@ -7,9 +12,10 @@ use ratatui::{
 
 use crate::App;
 
-#[derive(PartialEq, Default, Debug)]
+#[derive(Default, Debug)]
 pub enum ActionMode {
     #[default]
+    NoUI,
     PunchMode,
     InfoEditMode,
     WordsEditMode,
@@ -17,7 +23,7 @@ pub enum ActionMode {
 }
 
 pub trait Controller {
-    fn run(&mut self, terminal: &mut DefaultTerminal, app: &mut App) -> Result<()>;
+    fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> Result<()>;
 }
 
 pub fn centered_area(percent_x: u16, percent_y: u16, area: Rect) -> Rect {

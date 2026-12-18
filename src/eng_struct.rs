@@ -39,10 +39,10 @@ impl EngStruct {
     pub fn update_datetime(&self) -> &OffsetDateTime {
         &self.update_datetime
     }
-    pub fn set_owned_book(&mut self, owned_book: &str) {
+    pub fn set_book_name(&mut self, owned_book: &str) {
         self.owned_book = owned_book.to_owned();
     }
-    pub fn owned_book(&self) -> &str {
+    pub fn book_name(&self) -> &str {
         &self.owned_book
     }
     pub fn to_json(&self) -> serde_json::Result<String> {
