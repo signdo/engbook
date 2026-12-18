@@ -1,12 +1,12 @@
-use std::cell::RefCell;
+use std::{cell::RefCell, path::PathBuf};
 
 use ratatui::{
     DefaultTerminal,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
     layout::{Constraint, Layout},
     style::Stylize,
-    text::{Line, Span, Text, ToSpan},
-    widgets::{Block, Borders, List, ListItem, Paragraph, Widget},
+    text::{Line, Text, ToLine, ToSpan},
+    widgets::{Block, Borders, Cell, Paragraph, Row, Table, Widget},
 };
 
 use crate::{App, eng_struct::EngStruct, widgets::Controller};
@@ -18,16 +18,18 @@ pub struct Punch<'a> {
     inline_char_index: RefCell<usize>,
     error_char_index_list: RefCell<Vec<usize>>,
     eng_struct: &'a EngStruct,
+    file_path: &'a PathBuf,
 }
 
 impl<'a> Punch<'a> {
-    pub fn new(eng_struct: &'a EngStruct) -> Self {
+    pub fn new(eng_struct: &'a EngStruct, file_path: &'a PathBuf) -> Self {
         Self {
             input_char: RefCell::default(),
             content_index: RefCell::default(),
             inline_char_index: RefCell::default(),
             error_char_index_list: RefCell::default(),
             eng_struct,
+            file_path,
         }
     }
 }
@@ -80,19 +82,30 @@ impl<'a> Widget for &Punch<'a> {
             .left_aligned(),
         ]))
         .centered()
-        .block(Block::bordered().title_top(" Article Information "))
+        .block(
+            Block::bordered().title_top(
+                Line::from(self.file_path.file_name().map_or(" ??? ".to_string(), |s| {
+                    format!(" {} ", s.to_string_lossy().to_string())
+                }))
+                .centered(),
+            ),
+        )
         .render(info_area, buf);
 
-        let mut list_items = Vec::<ListItem>::new();
-        for (eng, chs) in self.eng_struct.raw_words.words() {
-            list_items.push(ListItem::new(vec![
-                Span::from(eng).into_left_aligned_line(),
-                Span::from(chs).into_right_aligned_line(),
-            ]));
-        }
-        List::new(list_items)
-            .block(Block::bordered().title_top(" Raw Words "))
-            .render(words_area, buf);
+        let rows: Vec<Row> = self
+            .eng_struct
+            .raw_words
+            .words()
+            .iter()
+            .map(|(k, v)| Row::new(vec![Cell::from(k.to_line()), Cell::from(v.to_line())]))
+            .collect();
+        Table::new(
+            rows,
+            [Constraint::Percentage(50), Constraint::Percentage(50)],
+        )
+        .column_spacing(1)
+        .block(Block::bordered().title_top("Raw Words"))
+        .render(words_area, buf);
 
         let [top_area, middle_area, bottom_area] = Layout::vertical([
             Constraint::Fill(1),
@@ -104,11 +117,7 @@ impl<'a> Widget for &Punch<'a> {
         Paragraph::new(
             Text::from(self.eng_struct.article.get_content(0).unwrap().to_span()).left_aligned(),
         )
-        .block(
-            Block::new()
-                .borders(Borders::TOP)
-                .title_top(Line::from(" Punch ").centered()),
-        )
+        .block(Block::new().borders(Borders::TOP).title_top(" Punch "))
         .render(top_area, buf);
         Paragraph::new(
             Text::from(self.eng_struct.article.get_content(1).unwrap().to_span()).left_aligned(),

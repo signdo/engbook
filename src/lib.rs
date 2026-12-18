@@ -69,7 +69,7 @@ impl App {
         let file_path = PathBuf::from("example/test_article.toml");
         let eng_struct = EngFile::new(&file_path).read()?;
 
-        let punch_mode = Punch::new(&eng_struct);
+        let punch_mode = Punch::new(&eng_struct, &file_path);
         let paragraph_edit_mode = ParagraphEdit::new();
         let words_edit_mode = WordsEdit::new();
         let info_edit_mode = InfoEdit::new();
