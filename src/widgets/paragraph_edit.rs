@@ -1,23 +1,25 @@
-use ratatui::widgets::Widget;
-
 use ratatui::{
-    DefaultTerminal,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    widgets::Widget,
 };
 
-use crate::{App, action::Controller};
+use crate::widgets::Controller;
 
 #[derive(Default, Debug)]
-pub struct InfoEdit;
+pub struct ParagraphEdit;
 
-impl InfoEdit {
+impl ParagraphEdit {
     pub fn new() -> Self {
         Self::default()
     }
 }
 
-impl Controller for InfoEdit {
-    fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
+impl Controller for ParagraphEdit {
+    fn run(
+        &self,
+        terminal: &mut ratatui::DefaultTerminal,
+        app: &mut crate::App,
+    ) -> std::io::Result<()> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
         match event::read()? {
@@ -34,7 +36,7 @@ impl Controller for InfoEdit {
     }
 }
 
-impl Widget for &InfoEdit {
+impl Widget for &ParagraphEdit {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer)
     where
         Self: Sized,

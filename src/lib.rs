@@ -1,18 +1,18 @@
+pub(crate) mod eng_file;
+pub(crate) mod eng_struct;
+pub(crate) mod widgets;
+
 use std::{error::Error, path::PathBuf};
 
 use ratatui::DefaultTerminal;
 
 use crate::{
-    action::{
+    eng_file::EngFile,
+    widgets::{
         ActionMode, Controller, info_edit::InfoEdit, paragraph_edit::ParagraphEdit, punch::Punch,
         words_edit::WordsEdit,
     },
-    eng_file::EngFile,
 };
-
-pub(crate) mod action;
-pub(crate) mod eng_file;
-pub(crate) mod eng_struct;
 
 #[derive(Default, Debug)]
 pub struct App {

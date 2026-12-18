@@ -9,7 +9,7 @@ use ratatui::{
     widgets::{Block, Borders, List, ListItem, Paragraph, Widget},
 };
 
-use crate::{App, action::Controller, eng_struct::EngStruct};
+use crate::{App, eng_struct::EngStruct, widgets::Controller};
 
 #[derive(Debug)]
 pub struct Punch<'a> {
