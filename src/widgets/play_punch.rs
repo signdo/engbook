@@ -13,9 +13,10 @@ use crate::{App, eng_struct::EngStruct, widgets::Controller};
 
 #[derive(Debug)]
 pub struct PlayPunch<'a> {
+    input: RefCell<Vec<char>>,
+    content_chars: RefCell<Vec<char>>,
     content_index: RefCell<usize>,
-    content_char_index: RefCell<usize>,
-    error_char_index_list: RefCell<Vec<usize>>,
+
     eng_struct: &'a EngStruct,
     file_path: &'a PathBuf,
 }
@@ -23,57 +24,15 @@ pub struct PlayPunch<'a> {
 impl<'a> PlayPunch<'a> {
     pub fn new(eng_struct: &'a EngStruct, file_path: &'a PathBuf) -> Self {
         Self {
+            input: RefCell::default(),
             content_index: RefCell::default(),
-            content_char_index: RefCell::default(),
-            error_char_index_list: RefCell::default(),
+            content_chars: if let Some(content) = eng_struct.article.contents().get(0) {
+                RefCell::new(content.chars().collect())
+            } else {
+                RefCell::default()
+            },
             eng_struct,
             file_path,
-        }
-    }
-
-    fn content(&self, index: usize) -> Option<&String> {
-        self.eng_struct.article.contents().get(index)
-    }
-
-    fn content_chars(&self) -> Vec<char> {
-        if let Some(content) = self.content(*self.content_char_index.borrow()) {
-            content.chars().collect::<Vec<char>>()
-        } else {
-            Vec::new()
-        }
-    }
-
-    fn content_len(&self) -> usize {
-        if let Some(content) = self.content(*self.content_index.borrow()) {
-            content.len()
-        } else {
-            0
-        }
-    }
-
-    fn contents_len(&self) -> usize {
-        self.eng_struct.article.line_count()
-    }
-
-    fn set_previous_content_char(&self) {
-        let index = self.content_char_index.borrow().saturating_sub(1);
-        if let Some(_) = self.content_chars().get(index) {
-            if let Some(&val) = self.error_char_index_list.borrow().last() {
-                if val == index {
-                    let _ = self.error_char_index_list.borrow_mut().pop();
-                }
-            }
-            *self.content_char_index.borrow_mut() = index.saturating_sub(1);
-        }
-    }
-
-    fn set_next_content_char(&self, ch: char) {
-        let index = self.content_char_index.borrow().saturating_add(1);
-        if let Some(c) = self.content_chars().get(index) {
-            if c.ne(&ch) {
-                self.error_char_index_list.borrow_mut().push(index);
-            }
-            *self.content_char_index.borrow_mut() = index.saturating_add(1);
         }
     }
 
@@ -81,15 +40,35 @@ impl<'a> PlayPunch<'a> {
         let index = *self.content_index.borrow();
         if *self.content_index.borrow() > 0 {
             *self.content_index.borrow_mut() = index.saturating_sub(1);
-            *self.content_char_index.borrow_mut() = usize::default();
+            *self.content_chars.borrow_mut() = if let Some(content) = self
+                .eng_struct
+                .article
+                .contents()
+                .get(index.saturating_sub(1))
+            {
+                content.chars().collect()
+            } else {
+                Vec::default()
+            };
+            self.input.borrow_mut().clear();
         }
     }
 
     fn set_next_content(&self) {
         let index = *self.content_index.borrow();
-        if index < self.contents_len().saturating_sub(1) {
+        if index < self.eng_struct.article.line_count().saturating_sub(1) {
             *self.content_index.borrow_mut() = index.saturating_add(1);
-            *self.content_char_index.borrow_mut() = usize::default();
+            *self.content_chars.borrow_mut() = if let Some(content) = self
+                .eng_struct
+                .article
+                .contents()
+                .get(index.saturating_add(1))
+            {
+                content.chars().collect()
+            } else {
+                Vec::default()
+            };
+            self.input.borrow_mut().clear();
         }
     }
 }
@@ -103,20 +82,46 @@ impl<'a> Controller for PlayPunch<'a> {
                 match key_event.code {
                     KeyCode::Esc => app.set_exit(),
                     KeyCode::Char(ch) => {
-                        self.set_next_content_char(ch);
-                        if self.content_char_index.borrow().eq(&self.content_len()) {
+                        if self
+                            .input
+                            .borrow()
+                            .len()
+                            .lt(&self.content_chars.borrow().len())
+                        {
+                            self.input.borrow_mut().push(ch);
+                        }
+                        if self
+                            .input
+                            .borrow()
+                            .len()
+                            .ge(&self.content_chars.borrow().len())
+                        {
                             self.set_next_content();
                         }
                     }
                     KeyCode::Right => {
-                        *self.content_char_index.borrow_mut() =
-                            self.content_char_index.borrow().saturating_add(1);
-                        if self.content_char_index.borrow().eq(&self.content_len()) {
+                        if self
+                            .input
+                            .borrow()
+                            .len()
+                            .lt(&self.content_chars.borrow().len())
+                        {
+                            let input_len = self.input.borrow().len();
+                            self.input
+                                .borrow_mut()
+                                .push(self.content_chars.borrow()[input_len]);
+                        }
+                        if self
+                            .input
+                            .borrow()
+                            .len()
+                            .ge(&self.content_chars.borrow().len())
+                        {
                             self.set_next_content();
                         }
                     }
                     KeyCode::Backspace | KeyCode::Left => {
-                        self.set_previous_content_char();
+                        let _ = self.input.borrow_mut().pop();
                     }
                     KeyCode::Up => self.set_previous_content(),
                     KeyCode::Down => self.set_next_content(),
@@ -197,7 +202,10 @@ impl<'a> Widget for &PlayPunch<'a> {
             Text::from(if self.content_index.borrow().eq(&0) {
                 "".to_span().green()
             } else {
-                self.content(self.content_index.borrow().saturating_sub(1))
+                self.eng_struct
+                    .article
+                    .contents()
+                    .get(self.content_index.borrow().saturating_sub(1))
                     .unwrap()
                     .to_span()
                     .green()
@@ -234,25 +242,50 @@ impl<'a> Widget for &PlayPunch<'a> {
         )
         .render(top_area, buf);
 
-        Paragraph::new(
-            Text::from(
-                self.content(*self.content_index.borrow())
-                    .unwrap_or(&"".to_string())
-                    .to_span(),
-            )
-            .left_aligned(),
-        )
-        .block(Block::new().padding(Padding::symmetric(2, 0)))
-        .render(middle_area, buf);
+        // Middle paragraph
+        let mut index = 0;
+        let mut build_line = Line::default();
+        let content_chars = self.content_chars.borrow().to_owned();
+
+        while index < self.content_chars.borrow().len() {
+            if let Some(ch) = content_chars.get(index) {
+                if let Some(ch_input) = self.input.borrow().get(index) {
+                    build_line.push_span(if ch.eq(ch_input) {
+                        ch.green().bold()
+                    } else {
+                        ch.on_red()
+                    });
+                    index += 1;
+                } else {
+                    build_line.push_span(ch.to_span());
+                    index += 1;
+                }
+            } else {
+                break;
+            }
+        }
+
+        // set style for cursor position
+        if let Some(span) = build_line.spans.get_mut(self.input.borrow().len()) {
+            span.style = span.style.on_light_cyan();
+        }
+
+        Paragraph::new(Text::from(build_line).left_aligned())
+            .block(Block::new().padding(Padding::symmetric(2, 0)))
+            .render(middle_area, buf);
 
         Paragraph::new(
             Text::from(
-                if self
-                    .content_index
-                    .borrow()
-                    .lt(&self.contents_len().saturating_sub(1))
+                if self.content_index.borrow().lt(&self
+                    .eng_struct
+                    .article
+                    .line_count()
+                    .saturating_sub(1))
                 {
-                    self.content(self.content_index.borrow().saturating_add(1))
+                    self.eng_struct
+                        .article
+                        .contents()
+                        .get(self.content_index.borrow().saturating_add(1))
                         .unwrap()
                         .to_span()
                         .magenta()
