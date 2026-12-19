@@ -2,7 +2,7 @@ use std::{cell::RefCell, path::PathBuf};
 
 use ratatui::{
     DefaultTerminal,
-    crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     layout::{Constraint, Layout},
     style::Stylize,
     text::{Line, Text, ToLine, ToSpan},
@@ -77,10 +77,52 @@ impl<'a> Controller for PlayPunch<'a> {
     fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
+        let left_event = || {
+            let _ = self.input.borrow_mut().pop();
+        };
+        let right_event = || {
+            if self
+                .input
+                .borrow()
+                .len()
+                .lt(&self.content_chars.borrow().len())
+            {
+                let input_len = self.input.borrow().len();
+                self.input
+                    .borrow_mut()
+                    .push(self.content_chars.borrow()[input_len]);
+            }
+            if self
+                .input
+                .borrow()
+                .len()
+                .ge(&self.content_chars.borrow().len())
+            {
+                self.set_next_content();
+            }
+        };
+
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
                     KeyCode::Esc => app.set_exit(),
+                    KeyCode::Tab => self.input.borrow_mut().clear(),
+                    KeyCode::Right => right_event(),
+                    KeyCode::Char('l') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        right_event();
+                    }
+                    KeyCode::Backspace | KeyCode::Left => left_event(),
+                    KeyCode::Char('h') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        left_event();
+                    }
+                    KeyCode::Up => self.set_previous_content(),
+                    KeyCode::Char('k') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        self.set_previous_content();
+                    }
+                    KeyCode::Down => self.set_next_content(),
+                    KeyCode::Char('j') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        self.set_next_content();
+                    }
                     KeyCode::Char(ch) => {
                         if self
                             .input
@@ -95,36 +137,11 @@ impl<'a> Controller for PlayPunch<'a> {
                             .borrow()
                             .len()
                             .ge(&self.content_chars.borrow().len())
+                            && self.input.borrow().eq(&(*self.content_chars.borrow()))
                         {
                             self.set_next_content();
                         }
                     }
-                    KeyCode::Right => {
-                        if self
-                            .input
-                            .borrow()
-                            .len()
-                            .lt(&self.content_chars.borrow().len())
-                        {
-                            let input_len = self.input.borrow().len();
-                            self.input
-                                .borrow_mut()
-                                .push(self.content_chars.borrow()[input_len]);
-                        }
-                        if self
-                            .input
-                            .borrow()
-                            .len()
-                            .ge(&self.content_chars.borrow().len())
-                        {
-                            self.set_next_content();
-                        }
-                    }
-                    KeyCode::Backspace | KeyCode::Left => {
-                        let _ = self.input.borrow_mut().pop();
-                    }
-                    KeyCode::Up => self.set_previous_content(),
-                    KeyCode::Down => self.set_next_content(),
                     _ => {}
                 }
             }
@@ -231,7 +248,6 @@ impl<'a> Widget for &PlayPunch<'a> {
                 .title_top(
                     Line::from(vec![
                         " <Ctrl ".into(),
-                        "C:Clear, ".into(),
                         "J:Next, ".into(),
                         "K:Pre, ".into(),
                         "H:Left, ".into(),
@@ -299,7 +315,7 @@ impl<'a> Widget for &PlayPunch<'a> {
             Block::new()
                 .padding(Padding::new(2, 2, 0, 1))
                 .borders(Borders::BOTTOM)
-                .title_bottom(Line::from(vec![" <Esc:Quit> ".into()]).left_aligned())
+                .title_bottom(Line::from(vec![" <Esc:Quit Tab:Clear> ".into()]).left_aligned())
                 .title_bottom(
                     Line::from(vec![" <Ctrl ".into(), "A:Add, ".into(), "E:Edit> ".into()])
                         .right_aligned(),
