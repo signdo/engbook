@@ -1,7 +1,7 @@
-pub(crate) mod info_edit;
-pub(crate) mod paragraph_edit;
-pub(crate) mod punch;
-pub(crate) mod words_edit;
+pub(crate) mod edit_info;
+pub(crate) mod edit_paragraph;
+pub(crate) mod edit_words;
+pub(crate) mod play_punch;
 
 use std::io::Result;
 
@@ -15,11 +15,11 @@ use crate::App;
 #[derive(Default, Debug)]
 pub enum ActionMode {
     #[default]
-    NoUI,
+    NoUIMode,
     PunchMode,
-    InfoEditMode,
-    WordsEditMode,
-    ParagraphEditMode,
+    EditInfoMode,
+    EditWordsMode,
+    EditParagraphMode,
 }
 
 pub trait Controller {

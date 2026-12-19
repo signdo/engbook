@@ -9,8 +9,8 @@ use ratatui::DefaultTerminal;
 use crate::{
     eng_file::EngFile,
     widgets::{
-        ActionMode, Controller, info_edit::InfoEdit, paragraph_edit::ParagraphEdit, punch::Punch,
-        words_edit::WordsEdit,
+        ActionMode, Controller, edit_info::EditInfo, edit_paragraph::EditParagraph,
+        edit_words::EditWords, play_punch::PlayPunch,
     },
 };
 
@@ -23,32 +23,32 @@ pub struct App {
 impl App {
     pub fn toggle_punch_mode(&mut self) {
         match self.current_mode {
-            ActionMode::NoUI => self.current_mode = ActionMode::PunchMode,
-            ActionMode::PunchMode => self.current_mode = ActionMode::NoUI,
+            ActionMode::NoUIMode => self.current_mode = ActionMode::PunchMode,
+            ActionMode::PunchMode => self.current_mode = ActionMode::NoUIMode,
             _ => {}
         }
     }
 
     pub fn toggle_info_edit_mode(&mut self) {
         match self.current_mode {
-            ActionMode::PunchMode => self.current_mode = ActionMode::InfoEditMode,
-            ActionMode::InfoEditMode => self.current_mode = ActionMode::PunchMode,
+            ActionMode::PunchMode => self.current_mode = ActionMode::EditInfoMode,
+            ActionMode::EditInfoMode => self.current_mode = ActionMode::PunchMode,
             _ => {}
         }
     }
 
     pub fn toggle_words_edit_mode(&mut self) {
         match self.current_mode {
-            ActionMode::PunchMode => self.current_mode = ActionMode::WordsEditMode,
-            ActionMode::WordsEditMode => self.current_mode = ActionMode::PunchMode,
+            ActionMode::PunchMode => self.current_mode = ActionMode::EditWordsMode,
+            ActionMode::EditWordsMode => self.current_mode = ActionMode::PunchMode,
             _ => {}
         }
     }
 
     pub fn toggle_paragraph_edit_mode(&mut self) {
         match self.current_mode {
-            ActionMode::PunchMode => self.current_mode = ActionMode::ParagraphEditMode,
-            ActionMode::ParagraphEditMode => self.current_mode = ActionMode::PunchMode,
+            ActionMode::PunchMode => self.current_mode = ActionMode::EditParagraphMode,
+            ActionMode::EditParagraphMode => self.current_mode = ActionMode::PunchMode,
             _ => {}
         }
     }
@@ -69,18 +69,18 @@ impl App {
         let file_path = PathBuf::from("example/test_article.toml");
         let eng_struct = EngFile::new(&file_path).read()?;
 
-        let punch_mode = Punch::new(&eng_struct, &file_path);
-        let paragraph_edit_mode = ParagraphEdit::new();
-        let words_edit_mode = WordsEdit::new();
-        let info_edit_mode = InfoEdit::new();
+        let play_punch = PlayPunch::new(&eng_struct, &file_path);
+        let edit_paragraph_mode = EditParagraph::new();
+        let edit_words_mode = EditWords::new();
+        let edit_info_mode = EditInfo::new();
 
         while !self.exit() {
             match self.current_mode {
-                ActionMode::NoUI => self.toggle_punch_mode(),
-                ActionMode::PunchMode => punch_mode.run(terminal, self)?,
-                ActionMode::InfoEditMode => InfoEdit::new().run(terminal, self)?,
-                ActionMode::WordsEditMode => WordsEdit::new().run(terminal, self)?,
-                ActionMode::ParagraphEditMode => ParagraphEdit::new().run(terminal, self)?,
+                ActionMode::NoUIMode => self.toggle_punch_mode(),
+                ActionMode::PunchMode => play_punch.run(terminal, self)?,
+                ActionMode::EditInfoMode => edit_info_mode.run(terminal, self)?,
+                ActionMode::EditWordsMode => edit_words_mode.run(terminal, self)?,
+                ActionMode::EditParagraphMode => edit_paragraph_mode.run(terminal, self)?,
             }
         }
         Ok(())

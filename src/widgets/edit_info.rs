@@ -8,15 +8,15 @@ use ratatui::{
 use crate::{App, widgets::Controller};
 
 #[derive(Default, Debug)]
-pub struct InfoEdit;
+pub struct EditInfo;
 
-impl InfoEdit {
+impl EditInfo {
     pub fn new() -> Self {
         Self::default()
     }
 }
 
-impl Controller for InfoEdit {
+impl Controller for EditInfo {
     fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
@@ -34,7 +34,7 @@ impl Controller for InfoEdit {
     }
 }
 
-impl Widget for &InfoEdit {
+impl Widget for &EditInfo {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer)
     where
         Self: Sized,

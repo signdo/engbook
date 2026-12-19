@@ -6,15 +6,15 @@ use ratatui::{
 use crate::widgets::Controller;
 
 #[derive(Default, Debug)]
-pub struct ParagraphEdit;
+pub struct EditWords;
 
-impl ParagraphEdit {
+impl EditWords {
     pub fn new() -> Self {
         Self::default()
     }
 }
 
-impl Controller for ParagraphEdit {
+impl Controller for EditWords {
     fn run(
         &self,
         terminal: &mut ratatui::DefaultTerminal,
@@ -36,7 +36,7 @@ impl Controller for ParagraphEdit {
     }
 }
 
-impl Widget for &ParagraphEdit {
+impl Widget for &EditWords {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer)
     where
         Self: Sized,
