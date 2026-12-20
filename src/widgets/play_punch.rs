@@ -116,11 +116,11 @@ impl<'a> Controller for PlayPunch<'a> {
                         left_event();
                     }
                     KeyCode::Up => self.set_previous_content(),
-                    KeyCode::Char('k') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                    KeyCode::Char('p') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
                         self.set_previous_content();
                     }
                     KeyCode::Down => self.set_next_content(),
-                    KeyCode::Char('j') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                    KeyCode::Char('n') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
                         self.set_next_content();
                     }
                     KeyCode::Char(ch) => {
@@ -248,10 +248,10 @@ impl<'a> Widget for &PlayPunch<'a> {
                 .title_top(
                     Line::from(vec![
                         " <Ctrl ".into(),
-                        "J:Next, ".into(),
-                        "K:Pre, ".into(),
-                        "H:Left, ".into(),
-                        "L:Right> ".into(),
+                        "n:Next, ".into(),
+                        "p:Pre, ".into(),
+                        "h:Left, ".into(),
+                        "l:Right> ".into(),
                     ])
                     .right_aligned(),
                 ),

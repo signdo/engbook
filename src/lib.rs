@@ -21,6 +21,13 @@ pub struct App {
 }
 
 impl App {
+    pub fn new() -> Self {
+        Self {
+            exit: false,
+            current_mode: ActionMode::default(),
+        }
+    }
+
     pub fn toggle_punch_mode(&mut self) {
         match self.current_mode {
             ActionMode::NoUIMode => self.current_mode = ActionMode::PunchMode,
@@ -53,10 +60,6 @@ impl App {
         }
     }
 
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     pub fn set_exit(&mut self) {
         self.exit = true;
     }
@@ -65,11 +68,14 @@ impl App {
         self.exit
     }
 
-    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<(), Box<dyn Error>> {
-        let file_path = PathBuf::from("example/test_article.toml");
-        let eng_struct = EngFile::new(&file_path).read()?;
+    pub fn run(
+        &mut self,
+        terminal: &mut DefaultTerminal,
+        input_file_path: &PathBuf,
+    ) -> Result<(), Box<dyn Error>> {
+        let eng_struct = EngFile::new(input_file_path).read()?;
 
-        let play_punch = PlayPunch::new(&eng_struct, &file_path);
+        let play_punch = PlayPunch::new(&eng_struct, input_file_path);
         let edit_paragraph_mode = EditParagraph::new();
         let edit_words_mode = EditWords::new();
         let edit_info_mode = EditInfo::new();
