@@ -59,31 +59,13 @@ impl EngFile {
 
     pub fn read(&self) -> Result<EngStruct, Box<dyn Error>> {
         match self.file_type {
-            EngFileType::JSON => {
-                let file_contents = fs::read_to_string(&self.file_path)?;
-                Ok(serde_json::from_str(&file_contents)?)
-            }
-            EngFileType::TOML => {
-                let file_contents = fs::read_to_string(&self.file_path)?;
-                Ok(toml::from_str(&file_contents)?)
-            }
-            EngFileType::YAML => {
-                let file_contents = fs::read_to_string(&self.file_path)?;
-                Ok(serde_saphyr::from_str(&file_contents)?)
-            }
-            EngFileType::TEXT => {
-                let file_contents = fs::read_to_string(&self.file_path)?;
-                let mut eng_struct = EngStruct::new();
-                eng_struct.article.set_contents(&file_contents);
-
-                if let Some(title) = eng_struct.article.contents().get(0).cloned() {
-                    eng_struct.article.set_title(&title);
-                }
-                Ok(eng_struct)
-            }
+            EngFileType::JSON => Ok(EngStruct::from_json(&fs::read_to_string(&self.file_path)?)?),
+            EngFileType::TOML => Ok(EngStruct::from_toml(&fs::read_to_string(&self.file_path)?)?),
+            EngFileType::YAML => Ok(EngStruct::from_yaml(&fs::read_to_string(&self.file_path)?)?),
+            EngFileType::TEXT => Ok(EngStruct::from_text(&fs::read_to_string(&self.file_path)?)),
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
-                "Invalid file name",
+                "Invalid file type",
             ))),
         }
     }
@@ -112,7 +94,7 @@ impl EngFile {
                 .write_all(data.to_text().as_bytes())?),
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
-                "Invalid file name",
+                "Invalid file type",
             ))),
         }
     }
@@ -141,7 +123,7 @@ impl EngFile {
                 .write_all(data.to_text().as_bytes())?),
             EngFileType::Unknown => Err(Box::new(io::Error::new(
                 ErrorKind::InvalidFilename,
-                "Invalid file name",
+                "Invalid file type",
             ))),
         }
     }

@@ -21,7 +21,7 @@ impl RawWords {
         }
         self.words
             .insert(eng.trim().to_owned(), chs.trim().to_owned());
-        return true;
+        true
     }
 
     pub fn update(&mut self, eng: &str, chs: &str) -> bool {
@@ -47,7 +47,7 @@ impl RawWords {
         }
     }
 
-    pub fn count(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.words.len()
     }
 

@@ -3,13 +3,13 @@ use std::error::Error;
 mod cmd;
 use clap::Parser;
 
-use crate::cmd::Args;
+use crate::cmd::Cli;
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let args = Args::parse();
+    let args = Cli::parse();
 
     ratatui::init();
-    ratatui::run(|terminal| engbook::App::new().run(terminal, args.file_path()))?;
+    ratatui::run(|terminal| engbook::App::new().run(terminal, &args.from_file()))?;
     ratatui::restore();
     Ok(())
 }

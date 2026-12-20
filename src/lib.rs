@@ -74,8 +74,11 @@ impl App {
         input_file_path: &PathBuf,
     ) -> Result<(), Box<dyn Error>> {
         let eng_struct = EngFile::new(input_file_path).read()?;
+        let file_name = input_file_path
+            .file_name()
+            .map_or("???", |s| s.to_str().unwrap_or("???"));
 
-        let play_punch = PlayPunch::new(&eng_struct, input_file_path);
+        let play_punch = PlayPunch::new(&eng_struct, file_name);
         let edit_paragraph_mode = EditParagraph::new();
         let edit_words_mode = EditWords::new();
         let edit_info_mode = EditInfo::new();

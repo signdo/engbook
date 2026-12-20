@@ -1,4 +1,4 @@
-use std::{cell::RefCell, path::PathBuf};
+use std::cell::RefCell;
 
 use ratatui::{
     DefaultTerminal,
@@ -14,62 +14,91 @@ use crate::{App, eng_struct::EngStruct, widgets::Controller};
 #[derive(Debug)]
 pub struct PlayPunch<'a> {
     input: RefCell<Vec<char>>,
-    content_chars: RefCell<Vec<char>>,
+    content: RefCell<Vec<char>>,
     content_index: RefCell<usize>,
 
     eng_struct: &'a EngStruct,
-    file_path: &'a PathBuf,
+    file_name: &'a str,
 }
 
 impl<'a> PlayPunch<'a> {
-    pub fn new(eng_struct: &'a EngStruct, file_path: &'a PathBuf) -> Self {
+    pub fn new(eng_struct: &'a EngStruct, file_name: &'a str) -> Self {
         Self {
             input: RefCell::default(),
             content_index: RefCell::default(),
-            content_chars: if let Some(content) = eng_struct.article.contents().get(0) {
-                RefCell::new(content.chars().collect())
-            } else {
-                RefCell::default()
-            },
+            content: RefCell::new(eng_struct.article.get_chars(0).unwrap()),
             eng_struct,
-            file_path,
+            file_name,
         }
+    }
+
+    pub fn content_len(&self) -> usize {
+        self.content.borrow().len()
+    }
+
+    pub fn input_len(&self) -> usize {
+        self.input.borrow().len()
+    }
+
+    fn input_push_content_char(&self) {
+        if let Some(&ch) = self.content.borrow().get(self.input_len()) {
+            self.input.borrow_mut().push(ch);
+        }
+    }
+
+    fn input_push_char(&self, ch: char) {
+        if let Some(_) = self.content.borrow().get(self.input_len()) {
+            self.input.borrow_mut().push(ch);
+        }
+    }
+
+    fn input_eq_content(&self) -> bool {
+        self.input.borrow().eq(&(*self.content.borrow()))
+    }
+
+    fn input_pop_char(&self) {
+        let _ = self.input.borrow_mut().pop();
     }
 
     fn set_previous_content(&self) {
         let index = *self.content_index.borrow();
-        if *self.content_index.borrow() > 0 {
+
+        if let Some(content) = self.eng_struct.article.get_prev_chars(index) {
             *self.content_index.borrow_mut() = index.saturating_sub(1);
-            *self.content_chars.borrow_mut() = if let Some(content) = self
-                .eng_struct
-                .article
-                .contents()
-                .get(index.saturating_sub(1))
-            {
-                content.chars().collect()
-            } else {
-                Vec::default()
-            };
+            *self.content.borrow_mut() = content;
             self.input.borrow_mut().clear();
         }
     }
 
     fn set_next_content(&self) {
         let index = *self.content_index.borrow();
-        if index < self.eng_struct.article.line_count().saturating_sub(1) {
+
+        if let Some(content) = self.eng_struct.article.get_next_chars(index) {
             *self.content_index.borrow_mut() = index.saturating_add(1);
-            *self.content_chars.borrow_mut() = if let Some(content) = self
-                .eng_struct
-                .article
-                .contents()
-                .get(index.saturating_add(1))
-            {
-                content.chars().collect()
-            } else {
-                Vec::default()
-            };
+            *self.content.borrow_mut() = content;
             self.input.borrow_mut().clear();
         }
+    }
+
+    fn build_current_line<'b>(&self, content: &'b Vec<char>) -> Line<'b> {
+        let mut build_line = Line::default();
+
+        content.iter().enumerate().for_each(|(i, ch)| {
+            if let Some(ch_input) = self.input.borrow().get(i) {
+                build_line.push_span(if ch.eq(ch_input) {
+                    ch.green().bold()
+                } else {
+                    ch.on_red()
+                });
+            } else {
+                build_line.push_span(ch.to_span());
+            }
+        });
+
+        if let Some(span) = build_line.spans.get_mut(self.input_len()) {
+            span.style = span.style.on_light_cyan().magenta();
+        }
+        build_line
     }
 }
 
@@ -78,26 +107,18 @@ impl<'a> Controller for PlayPunch<'a> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
         let left_event = || {
-            let _ = self.input.borrow_mut().pop();
-        };
-        let right_event = || {
-            if self
-                .input
-                .borrow()
-                .len()
-                .lt(&self.content_chars.borrow().len())
-            {
-                let input_len = self.input.borrow().len();
-                self.input
-                    .borrow_mut()
-                    .push(self.content_chars.borrow()[input_len]);
+            self.input_pop_char();
+            if (*self.content_index.borrow() != 0) && self.input_len().le(&0) {
+                self.set_previous_content();
+                for _ in 0..self.content_len() {
+                    self.input_push_content_char();
+                }
             }
-            if self
-                .input
-                .borrow()
-                .len()
-                .ge(&self.content_chars.borrow().len())
-            {
+        };
+
+        let right_event = || {
+            self.input_push_content_char();
+            if self.input_len().ge(&self.content_len()) {
                 self.set_next_content();
             }
         };
@@ -124,21 +145,8 @@ impl<'a> Controller for PlayPunch<'a> {
                         self.set_next_content();
                     }
                     KeyCode::Char(ch) => {
-                        if self
-                            .input
-                            .borrow()
-                            .len()
-                            .lt(&self.content_chars.borrow().len())
-                        {
-                            self.input.borrow_mut().push(ch);
-                        }
-                        if self
-                            .input
-                            .borrow()
-                            .len()
-                            .ge(&self.content_chars.borrow().len())
-                            && self.input.borrow().eq(&(*self.content_chars.borrow()))
-                        {
+                        self.input_push_char(ch);
+                        if self.input_eq_content() {
                             self.set_next_content();
                         }
                     }
@@ -160,31 +168,35 @@ impl<'a> Widget for &PlayPunch<'a> {
             Layout::horizontal([Constraint::Percentage(35), Constraint::Fill(1)]).areas(area);
 
         let [info_area, words_area] =
-            Layout::vertical([Constraint::Max(6), Constraint::Fill(1)]).areas(left_area);
+            Layout::vertical([Constraint::Max(7), Constraint::Fill(1)]).areas(left_area);
 
         Paragraph::new(Text::from(vec![
             Line::from(self.eng_struct.article.title()).cyan(),
-            Line::from(vec!["Book:    ".into(), self.eng_struct.book_name().into()]).left_aligned(),
+            Line::from(vec![
+                "Book:    ".into(),
+                self.eng_struct.owned_book().to_span(),
+            ])
+            .left_aligned(),
+            Line::from(vec![
+                "Author:  ".into(),
+                self.eng_struct.article.author().to_span(),
+            ])
+            .left_aligned(),
             Line::from(vec![
                 "Create:  ".into(),
-                self.eng_struct.create_datetime().to_span(),
+                self.eng_struct.create_date().to_span(),
             ])
             .left_aligned(),
             Line::from(vec![
                 "Update:  ".into(),
-                self.eng_struct.update_datetime().to_span(),
+                self.eng_struct.update_date().to_span(),
             ])
             .left_aligned(),
         ]))
         .centered()
         .block(
             Block::bordered()
-                .title_top(
-                    Line::from(self.file_path.file_name().map_or(" ??? ".to_string(), |s| {
-                        format!(" {} ", s.to_string_lossy().to_string())
-                    }))
-                    .left_aligned(),
-                )
+                .title_top(Line::from(format!(" {} ", self.file_name.to_span())).left_aligned())
                 .padding(Padding::symmetric(1, 0)),
         )
         .render(info_area, buf);
@@ -216,17 +228,21 @@ impl<'a> Widget for &PlayPunch<'a> {
         .areas(right_area);
 
         Paragraph::new(
-            Text::from(if self.content_index.borrow().eq(&0) {
-                "".to_span().green()
-            } else {
-                self.eng_struct
+            Text::from(
+                if let Some(content) = self
+                    .eng_struct
                     .article
-                    .contents()
-                    .get(self.content_index.borrow().saturating_sub(1))
-                    .unwrap()
-                    .to_span()
-                    .green()
-            })
+                    .get_prev(*self.content_index.borrow())
+                {
+                    if *self.content_index.borrow() != 0 {
+                        content.to_owned().green()
+                    } else {
+                        "".green()
+                    }
+                } else {
+                    "".green()
+                },
+            )
             .left_aligned(),
         )
         .block(
@@ -235,14 +251,9 @@ impl<'a> Widget for &PlayPunch<'a> {
                 .borders(Borders::TOP)
                 .title_top(Line::from(vec![
                     " [".to_span(),
-                    (if self.eng_struct.article.line_count() > 0 {
-                        self.content_index.borrow().saturating_add(1)
-                    } else {
-                        0
-                    })
-                    .to_span(),
+                    self.content_index.borrow().saturating_add(1).to_span(),
                     "/".to_span(),
-                    self.eng_struct.article.line_count().to_span(),
+                    self.eng_struct.article.len().to_span(),
                     "] ".to_span(),
                 ]))
                 .title_top(
@@ -259,56 +270,24 @@ impl<'a> Widget for &PlayPunch<'a> {
         .wrap(Wrap { trim: true })
         .render(top_area, buf);
 
-        // Middle paragraph
-        let mut index = 0;
-        let mut build_line = Line::default();
-        let content_chars = self.content_chars.borrow().to_owned();
-
-        while index < self.content_chars.borrow().len() {
-            if let Some(ch) = content_chars.get(index) {
-                if let Some(ch_input) = self.input.borrow().get(index) {
-                    build_line.push_span(if ch.eq(ch_input) {
-                        ch.green().bold()
-                    } else {
-                        ch.on_red()
-                    });
-                    index += 1;
-                } else {
-                    build_line.push_span(ch.to_span());
-                    index += 1;
-                }
-            } else {
-                break;
-            }
+        {
+            let content = self.content.borrow();
+            Paragraph::new(Text::from(self.build_current_line(&content)).left_aligned())
+                .block(Block::new().padding(Padding::symmetric(2, 0)))
+                .wrap(Wrap { trim: true })
+                .render(middle_area, buf);
         }
-
-        // set style for cursor position
-        if let Some(span) = build_line.spans.get_mut(self.input.borrow().len()) {
-            span.style = span.style.on_light_cyan();
-        }
-
-        Paragraph::new(Text::from(build_line).left_aligned())
-            .block(Block::new().padding(Padding::symmetric(2, 0)))
-            .wrap(Wrap { trim: true })
-            .render(middle_area, buf);
 
         Paragraph::new(
             Text::from(
-                if self.content_index.borrow().lt(&self
+                if let Some(content) = self
                     .eng_struct
                     .article
-                    .line_count()
-                    .saturating_sub(1))
+                    .get_next(*self.content_index.borrow())
                 {
-                    self.eng_struct
-                        .article
-                        .contents()
-                        .get(self.content_index.borrow().saturating_add(1))
-                        .unwrap()
-                        .to_span()
-                        .magenta()
+                    content.to_owned().magenta()
                 } else {
-                    "".to_span().magenta()
+                    "".magenta()
                 },
             )
             .left_aligned(),
