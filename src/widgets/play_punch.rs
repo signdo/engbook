@@ -6,7 +6,7 @@ use ratatui::{
     layout::{Constraint, Layout},
     style::Stylize,
     text::{Line, Text, ToLine, ToSpan},
-    widgets::{Block, Borders, Cell, Padding, Paragraph, Row, Table, Widget},
+    widgets::{Block, Borders, Cell, Padding, Paragraph, Row, Table, Widget, Wrap},
 };
 
 use crate::{App, eng_struct::EngStruct, widgets::Controller};
@@ -256,6 +256,7 @@ impl<'a> Widget for &PlayPunch<'a> {
                     .right_aligned(),
                 ),
         )
+        .wrap(Wrap { trim: true })
         .render(top_area, buf);
 
         // Middle paragraph
@@ -288,6 +289,7 @@ impl<'a> Widget for &PlayPunch<'a> {
 
         Paragraph::new(Text::from(build_line).left_aligned())
             .block(Block::new().padding(Padding::symmetric(2, 0)))
+            .wrap(Wrap { trim: true })
             .render(middle_area, buf);
 
         Paragraph::new(
@@ -321,6 +323,7 @@ impl<'a> Widget for &PlayPunch<'a> {
                         .right_aligned(),
                 ),
         )
+        .wrap(Wrap { trim: true })
         .render(bottom_area, buf);
     }
 }
