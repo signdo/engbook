@@ -16,6 +16,7 @@ pub struct PlayPunch<'a> {
     input: RefCell<Vec<char>>,
     content: RefCell<Vec<char>>,
     content_index: RefCell<usize>,
+    pinned_word: RefCell<Option<(usize, usize)>>,
 
     eng_struct: &'a EngStruct,
     file_name: &'a str,
@@ -27,6 +28,7 @@ impl<'a> PlayPunch<'a> {
             input: RefCell::default(),
             content_index: RefCell::default(),
             content: RefCell::new(eng_struct.article.get_chars(0).unwrap()),
+            pinned_word: RefCell::default(),
             eng_struct,
             file_name,
         }
@@ -61,6 +63,7 @@ impl<'a> PlayPunch<'a> {
     }
 
     fn set_previous_content(&self) {
+        self.set_pinned_word(true);
         let index = *self.content_index.borrow();
 
         if let Some(content) = self.eng_struct.article.get_prev_chars(index) {
@@ -71,6 +74,7 @@ impl<'a> PlayPunch<'a> {
     }
 
     fn set_next_content(&self) {
+        self.set_pinned_word(true);
         let index = *self.content_index.borrow();
 
         if let Some(content) = self.eng_struct.article.get_next_chars(index) {
@@ -80,18 +84,129 @@ impl<'a> PlayPunch<'a> {
         }
     }
 
+    fn set_previous_char(&self) {
+        self.set_pinned_word(true);
+        self.input_pop_char();
+
+        if (*self.content_index.borrow() != 0) && self.input_len().le(&0) {
+            self.set_previous_content();
+            for _ in 0..self.content_len() {
+                self.input_push_content_char();
+            }
+        }
+    }
+
+    fn set_next_char(&self, char: Option<char>) {
+        self.set_pinned_word(true);
+
+        if let Some(ch) = char {
+            self.input_push_char(ch);
+            if self.input_eq_content() {
+                self.set_next_content();
+            }
+        } else {
+            self.input_push_content_char();
+            if self.input_len().ge(&self.content_len()) {
+                self.set_next_content();
+            }
+        }
+    }
+
+    pub fn pinned_word(&self) -> Option<String> {
+        if let Some(pinned_word) = *self.pinned_word.borrow() {
+            Some(
+                self.content.borrow()[pinned_word.0..=pinned_word.1]
+                    .iter()
+                    .collect(),
+            )
+        } else {
+            None
+        }
+    }
+
+    fn set_pinned_word(&self, clear: bool) {
+        if clear {
+            *self.pinned_word.borrow_mut() = None;
+            return;
+        }
+
+        let index = self.input_len();
+        let content = self.content.borrow();
+
+        if let Some(ch) = content.get(index) {
+            if !ch.is_alphabetic() {
+                *self.pinned_word.borrow_mut() = None;
+                return;
+            }
+        } else {
+            *self.pinned_word.borrow_mut() = None;
+            return;
+        }
+
+        let mut start_index = index;
+        while start_index.ne(&0) {
+            let tmp = start_index.saturating_sub(1);
+            if let Some(ch) = content.get(tmp) {
+                if !ch.is_alphabetic() {
+                    break;
+                } else {
+                    start_index = tmp;
+                }
+            } else {
+                break;
+            }
+        }
+
+        let mut end_index = index;
+        while end_index.ne(&content.len().saturating_sub(1)) {
+            let tmp = end_index.saturating_add(1);
+            if let Some(ch) = content.get(tmp) {
+                if !ch.is_alphabetic() {
+                    break;
+                } else {
+                    end_index = tmp;
+                }
+            } else {
+                break;
+            }
+        }
+
+        if start_index.eq(&end_index) {
+            *self.pinned_word.borrow_mut() = None;
+        } else {
+            *self.pinned_word.borrow_mut() = Some((start_index, end_index));
+        }
+    }
+
     fn build_current_line<'b>(&self, content: &'b Vec<char>) -> Line<'b> {
         let mut build_line = Line::default();
+        let input = self.input.borrow();
+        let pinned_word = self.pinned_word.borrow();
 
         content.iter().enumerate().for_each(|(i, ch)| {
-            if let Some(ch_input) = self.input.borrow().get(i) {
-                build_line.push_span(if ch.eq(ch_input) {
+            let mut is_pinned_word = false;
+            if let Some(word_index) = *pinned_word {
+                if i.ge(&word_index.0) && i.le(&word_index.1) {
+                    is_pinned_word = true;
+                }
+            }
+
+            if let Some(ch_input) = input.get(i) {
+                let mut span = if ch.eq(ch_input) {
                     ch.green().bold()
                 } else {
                     ch.on_red()
-                });
+                };
+                if is_pinned_word {
+                    span = span.underlined()
+                }
+                build_line.push_span(span);
             } else {
-                build_line.push_span(ch.to_span());
+                build_line.push_span(if is_pinned_word {
+                    ch.underlined()
+                } else {
+                    ch.to_span()
+                });
             }
         });
 
@@ -106,49 +221,39 @@ impl<'a> Controller for PlayPunch<'a> {
     fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
-        let left_event = || {
-            self.input_pop_char();
-            if (*self.content_index.borrow() != 0) && self.input_len().le(&0) {
-                self.set_previous_content();
-                for _ in 0..self.content_len() {
-                    self.input_push_content_char();
-                }
-            }
-        };
-
-        let right_event = || {
-            self.input_push_content_char();
-            if self.input_len().ge(&self.content_len()) {
-                self.set_next_content();
-            }
-        };
-
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
                     KeyCode::Esc => app.set_exit(),
-                    KeyCode::Tab => self.input.borrow_mut().clear(),
-                    KeyCode::Right => right_event(),
-                    KeyCode::Char('l') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        right_event();
+                    KeyCode::Tab => {
+                        self.set_pinned_word(true);
+                        self.input.borrow_mut().clear();
                     }
-                    KeyCode::Backspace | KeyCode::Left => left_event(),
+                    KeyCode::Right => self.set_next_char(None),
+                    KeyCode::Char('l') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        self.set_next_char(None);
+                    }
+                    KeyCode::Backspace | KeyCode::Left => self.set_previous_char(),
                     KeyCode::Char('h') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        left_event();
+                        self.set_previous_char();
                     }
                     KeyCode::Up => self.set_previous_content(),
-                    KeyCode::Char('p') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                    KeyCode::Char('k') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
                         self.set_previous_content();
                     }
                     KeyCode::Down => self.set_next_content(),
-                    KeyCode::Char('n') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                    KeyCode::Char('j') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
                         self.set_next_content();
                     }
-                    KeyCode::Char(ch) => {
-                        self.input_push_char(ch);
-                        if self.input_eq_content() {
-                            self.set_next_content();
+                    KeyCode::Char('a') if key_event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        if self.pinned_word.borrow().is_some() {
+                            self.set_pinned_word(true);
+                        } else {
+                            self.set_pinned_word(false);
                         }
+                    }
+                    KeyCode::Char(ch) => {
+                        self.set_next_char(Some(ch));
                     }
                     _ => {}
                 }
@@ -259,8 +364,8 @@ impl<'a> Widget for &PlayPunch<'a> {
                 .title_top(
                     Line::from(vec![
                         " <Ctrl ".into(),
-                        "n:Next, ".into(),
-                        "p:Pre, ".into(),
+                        "j:Next, ".into(),
+                        "k:Prev, ".into(),
                         "h:Left, ".into(),
                         "l:Right> ".into(),
                     ])
@@ -298,7 +403,7 @@ impl<'a> Widget for &PlayPunch<'a> {
                 .borders(Borders::BOTTOM)
                 .title_bottom(Line::from(vec![" <Esc:Quit Tab:Clear> ".into()]).left_aligned())
                 .title_bottom(
-                    Line::from(vec![" <Ctrl ".into(), "A:Add, ".into(), "E:Edit> ".into()])
+                    Line::from(vec![" <Ctrl ".into(), "a:Add, ".into(), "e:Edit> ".into()])
                         .right_aligned(),
                 ),
         )
