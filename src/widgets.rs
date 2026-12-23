@@ -1,6 +1,6 @@
 pub(crate) mod edit_info;
 pub(crate) mod edit_paragraph;
-pub(crate) mod edit_words;
+pub(crate) mod edit_word;
 pub(crate) mod play_punch;
 
 use std::io::Result;
@@ -18,7 +18,7 @@ pub enum ActionMode {
     NoUIMode,
     PunchMode,
     EditInfoMode,
-    EditWordsMode,
+    EditWordMode,
     EditParagraphMode,
 }
 

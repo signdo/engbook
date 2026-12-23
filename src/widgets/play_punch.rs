@@ -250,6 +250,7 @@ impl<'a> Controller for PlayPunch<'a> {
                             self.set_pinned_word(true);
                         } else {
                             self.set_pinned_word(false);
+                            app.toggle_edit_word_mode();
                         }
                     }
                     KeyCode::Char(ch) => {

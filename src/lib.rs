@@ -10,7 +10,7 @@ use crate::{
     eng_file::EngFile,
     widgets::{
         ActionMode, Controller, edit_info::EditInfo, edit_paragraph::EditParagraph,
-        edit_words::EditWords, play_punch::PlayPunch,
+        edit_word::EditWord, play_punch::PlayPunch,
     },
 };
 
@@ -36,7 +36,7 @@ impl App {
         }
     }
 
-    pub fn toggle_info_edit_mode(&mut self) {
+    pub fn toggle_edit_info_mode(&mut self) {
         match self.current_mode {
             ActionMode::PunchMode => self.current_mode = ActionMode::EditInfoMode,
             ActionMode::EditInfoMode => self.current_mode = ActionMode::PunchMode,
@@ -44,15 +44,15 @@ impl App {
         }
     }
 
-    pub fn toggle_words_edit_mode(&mut self) {
+    pub fn toggle_edit_word_mode(&mut self) {
         match self.current_mode {
-            ActionMode::PunchMode => self.current_mode = ActionMode::EditWordsMode,
-            ActionMode::EditWordsMode => self.current_mode = ActionMode::PunchMode,
+            ActionMode::PunchMode => self.current_mode = ActionMode::EditWordMode,
+            ActionMode::EditWordMode => self.current_mode = ActionMode::PunchMode,
             _ => {}
         }
     }
 
-    pub fn toggle_paragraph_edit_mode(&mut self) {
+    pub fn toggle_edit_paragraph_mode(&mut self) {
         match self.current_mode {
             ActionMode::PunchMode => self.current_mode = ActionMode::EditParagraphMode,
             ActionMode::EditParagraphMode => self.current_mode = ActionMode::PunchMode,
@@ -80,7 +80,7 @@ impl App {
 
         let play_punch = PlayPunch::new(&eng_struct, file_name);
         let edit_paragraph_mode = EditParagraph::new();
-        let edit_words_mode = EditWords::new();
+        let edit_words_mode = EditWord::new();
         let edit_info_mode = EditInfo::new();
 
         while !self.exit() {
@@ -88,7 +88,7 @@ impl App {
                 ActionMode::NoUIMode => self.toggle_punch_mode(),
                 ActionMode::PunchMode => play_punch.run(terminal, self)?,
                 ActionMode::EditInfoMode => edit_info_mode.run(terminal, self)?,
-                ActionMode::EditWordsMode => edit_words_mode.run(terminal, self)?,
+                ActionMode::EditWordMode => edit_words_mode.run(terminal, self)?,
                 ActionMode::EditParagraphMode => edit_paragraph_mode.run(terminal, self)?,
             }
         }
