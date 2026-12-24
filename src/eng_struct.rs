@@ -4,7 +4,7 @@ use time::{Date, OffsetDateTime};
 pub(crate) mod article;
 pub(crate) mod raw_words;
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct EngStruct {
     pub article: article::Article,
     pub raw_words: raw_words::RawWords,

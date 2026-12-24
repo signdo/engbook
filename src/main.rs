@@ -9,7 +9,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args = Cli::parse();
 
     ratatui::init();
-    ratatui::run(|terminal| engbook::App::new().run(terminal, &args.from_file()))?;
+    ratatui::run(|terminal| engbook::App::new().run(terminal, args.from_file()))?;
     ratatui::restore();
     Ok(())
 }

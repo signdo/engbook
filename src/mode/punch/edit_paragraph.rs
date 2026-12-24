@@ -3,8 +3,6 @@ use ratatui::{
     widgets::Widget,
 };
 
-use crate::widgets::Controller;
-
 #[derive(Default, Debug)]
 pub struct EditParagraph;
 
@@ -14,7 +12,7 @@ impl EditParagraph {
     }
 }
 
-impl Controller for EditParagraph {
+impl EditParagraph {
     fn run(
         &self,
         terminal: &mut ratatui::DefaultTerminal,

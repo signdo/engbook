@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Article {
     contents: Vec<String>,
     title: String,
@@ -62,12 +62,12 @@ impl Article {
         }
     }
 
-    pub fn contents(&self) -> &Vec<String> {
-        &self.contents
+    pub fn contents(&self) -> Vec<&str> {
+        self.contents.iter().map(|s| s.as_str()).collect()
     }
 
-    pub fn get(&self, index: usize) -> Option<&String> {
-        self.contents.get(index)
+    pub fn get(&self, index: usize) -> Option<&str> {
+        self.contents.get(index).map(|s| s.as_str())
     }
 
     pub fn get_chars(&self, index: usize) -> Option<Vec<char>> {
@@ -90,7 +90,7 @@ impl Article {
         }
     }
 
-    pub fn get_prev(&self, index: usize) -> Option<&String> {
+    pub fn get_prev(&self, index: usize) -> Option<&str> {
         if let Some(line) = self.get(index.saturating_sub(1)) {
             Some(line)
         } else {
@@ -114,7 +114,7 @@ impl Article {
         }
     }
 
-    pub fn get_next(&self, index: usize) -> Option<&String> {
+    pub fn get_next(&self, index: usize) -> Option<&str> {
         if let Some(line) = self.get(index.saturating_add(1)) {
             Some(line)
         } else {

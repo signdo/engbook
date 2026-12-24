@@ -1,29 +1,12 @@
-pub(crate) mod edit_info;
-pub(crate) mod edit_paragraph;
-pub(crate) mod edit_word;
-pub(crate) mod play_punch;
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 
-use std::io::Result;
+pub(crate) mod punch;
 
-use ratatui::{
-    DefaultTerminal,
-    layout::{Constraint, Direction, Layout, Rect},
-};
-
-use crate::App;
-
-#[derive(Default, Debug)]
-pub enum ActionMode {
+#[derive(Debug, Default)]
+pub enum AppMode {
     #[default]
-    NoUIMode,
-    PunchMode,
-    EditInfoMode,
-    EditWordMode,
-    EditParagraphMode,
-}
-
-pub trait Controller {
-    fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> Result<()>;
+    NoUI,
+    Punch,
 }
 
 pub fn centered_area(percent_x: u16, percent_y: u16, area: Rect) -> Rect {

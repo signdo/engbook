@@ -5,7 +5,7 @@ use ratatui::{
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
 };
 
-use crate::{App, widgets::Controller};
+use crate::App;
 
 #[derive(Default, Debug)]
 pub struct EditInfo;
@@ -16,7 +16,7 @@ impl EditInfo {
     }
 }
 
-impl Controller for EditInfo {
+impl EditInfo {
     fn run(&self, terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<()> {
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
