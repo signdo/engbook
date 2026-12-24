@@ -4,6 +4,7 @@ use ratatui::{
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
     layout::{Constraint, Direction, Layout},
     style::{Color, Style, Stylize},
+    text::ToSpan,
     widgets::{Block, Borders, Paragraph, Widget},
 };
 use tui_textarea::{TextArea, WrapMode};
@@ -19,7 +20,7 @@ enum EditMode {
 
 #[derive(Default, Debug)]
 pub struct EditWord<'a> {
-    eng: RefCell<Option<&'a str>>,
+    eng: RefCell<Option<String>>,
     chs: RefCell<TextArea<'a>>,
     edit_mode: RefCell<EditMode>,
 }
@@ -38,6 +39,21 @@ impl<'a> EditWord<'a> {
         };
         *self.edit_mode.borrow_mut() = mode;
     }
+
+    pub fn clear(&self) {
+        *self.eng.borrow_mut() = None;
+        self.chs.borrow_mut().clear();
+    }
+
+    pub fn chs(&self) -> Option<String> {
+        let mut text = String::new();
+        self.chs.borrow().lines().iter().for_each(|line| {
+            if !line.trim().is_empty() {
+                text.push_str(line.trim());
+            }
+        });
+        if text.is_empty() { None } else { Some(text) }
+    }
 }
 
 impl<'a> Controller for EditWord<'a> {
@@ -46,12 +62,20 @@ impl<'a> Controller for EditWord<'a> {
         terminal: &mut ratatui::DefaultTerminal,
         app: &mut crate::App,
     ) -> std::io::Result<()> {
+        if let Some((eng, _)) = app.edit_word() {
+            *self.eng.borrow_mut() = Some(eng.to_owned());
+        }
+
         terminal.draw(|frame| frame.render_widget(self, frame.area()))?;
 
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
-                    KeyCode::Esc => app.toggle_edit_word_mode(),
+                    KeyCode::Esc => {
+                        app.toggle_edit_word_mode();
+                        self.clear();
+                    }
+                    KeyCode::Enter => app.toggle_edit_word_mode(),
                     KeyCode::Tab => self.toggle_edit_mode(),
                     KeyCode::Backspace
                     | KeyCode::Char(_)
@@ -96,8 +120,10 @@ impl<'a> Widget for &EditWord<'a> {
             EditMode::Value => value_block = value_block.style(active_style),
         }
 
-        if let Some(eng) = *self.eng.borrow() {
-            Paragraph::new(eng).block(key_block).render(left_area, buf);
+        if let Some(eng) = *&self.eng.borrow().as_ref() {
+            Paragraph::new(eng.to_span())
+                .block(key_block)
+                .render(left_area, buf);
         } else {
             Paragraph::new("").block(key_block).render(left_area, buf);
         }

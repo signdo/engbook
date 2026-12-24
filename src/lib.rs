@@ -2,12 +2,13 @@ pub(crate) mod eng_file;
 pub(crate) mod eng_struct;
 pub(crate) mod widgets;
 
-use std::{error::Error, path::PathBuf};
+use std::{cell::RefCell, error::Error, path::PathBuf, rc::Rc};
 
 use ratatui::DefaultTerminal;
 
 use crate::{
     eng_file::EngFile,
+    eng_struct::EngStruct,
     widgets::{
         ActionMode, Controller, edit_info::EditInfo, edit_paragraph::EditParagraph,
         edit_word::EditWord, play_punch::PlayPunch,
@@ -18,6 +19,8 @@ use crate::{
 pub struct App {
     exit: bool,
     current_mode: ActionMode,
+
+    edit_word: Option<(String, String)>,
 }
 
 impl App {
@@ -25,6 +28,15 @@ impl App {
         Self {
             exit: false,
             current_mode: ActionMode::default(),
+            edit_word: None,
+        }
+    }
+
+    pub fn edit_word(&self) -> Option<(&str, &str)> {
+        if let Some((s1, s2)) = &self.edit_word {
+            Some((s1.as_str(), s2.as_str()))
+        } else {
+            None
         }
     }
 
@@ -86,9 +98,23 @@ impl App {
         while !self.exit() {
             match self.current_mode {
                 ActionMode::NoUIMode => self.toggle_punch_mode(),
-                ActionMode::PunchMode => play_punch.run(terminal, self)?,
+                ActionMode::PunchMode => {
+                    play_punch.run(terminal, self)?;
+                    if let Some(eng) = play_punch.pinned_word() {
+                        self.edit_word = Some((eng, String::new()))
+                    }
+                }
                 ActionMode::EditInfoMode => edit_info_mode.run(terminal, self)?,
-                ActionMode::EditWordMode => edit_words_mode.run(terminal, self)?,
+                ActionMode::EditWordMode => {
+                    edit_words_mode.run(terminal, self)?;
+                    if let Some(chs) = edit_words_mode.chs() {
+                        if let Some(eng) = play_punch.pinned_word() {
+                            self.edit_word = Some((eng, chs))
+                        } else {
+                            self.edit_word = None
+                        }
+                    }
+                }
                 ActionMode::EditParagraphMode => edit_paragraph_mode.run(terminal, self)?,
             }
         }
