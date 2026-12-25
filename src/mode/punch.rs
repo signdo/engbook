@@ -5,9 +5,12 @@ use ratatui::{
 
 use crate::{
     eng_struct::EngStruct,
-    mode::punch::{
-        edit_metainfo::EditMetaInfoController, edit_word::EditWordController, model::PunchModel,
-        view::PunchView,
+    mode::{
+        Controller,
+        punch::{
+            edit_metainfo::EditMetaInfoController, edit_paragraph::EditParagraphController,
+            edit_word::EditWordController, model::PunchModel, view::PunchView,
+        },
     },
 };
 
@@ -21,15 +24,20 @@ pub struct PunchController<'a> {
     model: PunchModel,
     edit_word: EditWordController<'a>,
     edit_metainfo: EditMetaInfoController<'a>,
+    edit_paragraph: EditParagraphController<'a>,
 }
 
 impl<'a> PunchController<'a> {
-    pub fn is_running(&self) -> bool {
-        self.is_running
-    }
-
-    pub fn set_is_running(&mut self, is_running: bool) {
-        self.is_running = is_running
+    pub fn clear(&mut self) {
+        self.model.input_mut().clear();
+        self.model.set_pinned_word(None);
+        self.model.set_passage_index(usize::default());
+        *self.model.passage_mut() = self
+            .model
+            .eng_struct()
+            .contents
+            .get_passage_chars(usize::default())
+            .unwrap();
     }
 
     fn input_push_passage_char(&mut self) {
@@ -184,10 +192,23 @@ impl<'a> PunchController<'a> {
             model: PunchModel::new(eng_struct, file_name),
             edit_word: EditWordController::new(),
             edit_metainfo: EditMetaInfoController::new(),
+            edit_paragraph: EditParagraphController::new(),
         }
     }
+}
 
-    pub fn handle_event(&mut self) -> std::io::Result<()> {
+impl<'a> Controller for PunchController<'a> {
+    type Item = ();
+
+    fn is_running(&self) -> bool {
+        self.is_running
+    }
+
+    fn set_is_running(&mut self, is_running: bool) {
+        self.is_running = is_running
+    }
+
+    fn handle_event(&mut self) -> std::io::Result<Self::Item> {
         if self.edit_word.is_running() {
             if let (Some(chs), Some(eng)) = (self.edit_word.handle_event()?, self.pinned_word()) {
                 self.model.eng_struct_mut().raw_words.add(&eng, &chs);
@@ -198,6 +219,15 @@ impl<'a> PunchController<'a> {
             if let Some(metainfo) = self.edit_metainfo.handle_event()? {
                 self.model.eng_struct_mut().metainfo = metainfo;
                 self.edit_metainfo.clear();
+            }
+        } else if self.edit_paragraph.is_running() {
+            if let Some(paragraph) = self.edit_paragraph.handle_event()? {
+                let index = self.model.passage_index();
+                self.model
+                    .eng_struct_mut()
+                    .contents
+                    .replace_paragraph(index, paragraph.iter());
+                self.clear();
             }
         } else {
             match event::read()? {
@@ -252,6 +282,19 @@ impl<'a> PunchController<'a> {
                             self.edit_metainfo
                                 .set_metainfo(&self.model.eng_struct().metainfo);
                         }
+                        KeyCode::Char('e')
+                            if key_event.modifiers.contains(KeyModifiers::CONTROL) =>
+                        {
+                            self.edit_paragraph.set_is_running(true);
+                            if let Some(passage) = self
+                                .model
+                                .eng_struct()
+                                .contents
+                                .get_passage(self.model.passage_index())
+                            {
+                                self.edit_paragraph.set_passage(passage);
+                            }
+                        }
                         KeyCode::Char(ch) => {
                             self.set_next_char(Some(ch));
                         }
@@ -264,7 +307,7 @@ impl<'a> PunchController<'a> {
         Ok(())
     }
 
-    pub fn draw(&self, frame: &mut Frame) {
+    fn draw(&self, frame: &mut Frame) {
         frame.render_widget(
             &PunchView::new(
                 &self.model.eng_struct(),
@@ -280,6 +323,8 @@ impl<'a> PunchController<'a> {
             self.edit_word.draw(frame);
         } else if self.edit_metainfo.is_running() {
             self.edit_metainfo.draw(frame);
+        } else if self.edit_paragraph.is_running() {
+            self.edit_paragraph.draw(frame);
         }
     }
 }

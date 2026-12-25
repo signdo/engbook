@@ -8,7 +8,7 @@ use ratatui::DefaultTerminal;
 
 use crate::{
     eng_file::EngFile,
-    mode::{AppMode, punch::PunchController},
+    mode::{AppMode, Controller, punch::PunchController},
 };
 
 #[derive(Default, Debug)]

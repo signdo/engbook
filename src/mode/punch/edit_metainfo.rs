@@ -7,7 +7,10 @@ use time::OffsetDateTime;
 
 use crate::{
     eng_struct::metainfo::MetaInfo,
-    mode::punch::edit_metainfo::{model::EditMetaInfoModel, view::EditMetaInfoView},
+    mode::{
+        Controller,
+        punch::edit_metainfo::{model::EditMetaInfoModel, view::EditMetaInfoView},
+    },
 };
 
 #[derive(Default, Debug, Clone, Copy)]
@@ -87,20 +90,6 @@ impl<'a> EditMetaInfoController<'a> {
         text
     }
 
-    pub fn is_running(&self) -> bool {
-        self.is_running
-    }
-
-    pub fn set_is_running(&mut self, is_running: bool) {
-        self.is_running = is_running
-    }
-
-    pub fn clear(&mut self) {
-        self.model.title_mut().clear();
-        self.model.author_mut().clear();
-        self.model.owned_book_mut().clear();
-    }
-
     pub fn new() -> Self {
         Self {
             is_running: bool::default(),
@@ -109,7 +98,25 @@ impl<'a> EditMetaInfoController<'a> {
         }
     }
 
-    pub fn handle_event(&mut self) -> std::io::Result<Option<MetaInfo>> {
+    pub fn clear(&mut self) {
+        self.model.title_mut().clear();
+        self.model.author_mut().clear();
+        self.model.owned_book_mut().clear();
+    }
+}
+
+impl<'a> Controller for EditMetaInfoController<'a> {
+    type Item = Option<MetaInfo>;
+
+    fn is_running(&self) -> bool {
+        self.is_running
+    }
+
+    fn set_is_running(&mut self, is_running: bool) {
+        self.is_running = is_running
+    }
+
+    fn handle_event(&mut self) -> std::io::Result<Self::Item> {
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
@@ -151,7 +158,7 @@ impl<'a> EditMetaInfoController<'a> {
         Ok(None)
     }
 
-    pub fn draw(&self, frame: &mut Frame) {
+    fn draw(&self, frame: &mut Frame) {
         let view = EditMetaInfoView::new(
             self.model.create_date(),
             self.model.update_date(),

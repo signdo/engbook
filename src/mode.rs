@@ -1,4 +1,7 @@
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::{
+    Frame,
+    layout::{Constraint, Direction, Layout, Rect},
+};
 
 pub(crate) mod punch;
 
@@ -27,4 +30,13 @@ pub fn centered_area(percent_x: u16, percent_y: u16, area: Rect) -> Rect {
         ])
         .split(vertical_centered_area)[1];
     centered_area
+}
+
+pub trait Controller {
+    type Item;
+
+    fn is_running(&self) -> bool;
+    fn set_is_running(&mut self, is_running: bool);
+    fn handle_event(&mut self) -> std::io::Result<Self::Item>;
+    fn draw(&self, frame: &mut Frame);
 }

@@ -4,7 +4,10 @@ use ratatui::{
     widgets::Clear,
 };
 
-use crate::mode::punch::edit_word::{model::EditWordModel, view::EditWordView};
+use crate::mode::{
+    Controller,
+    punch::edit_word::{model::EditWordModel, view::EditWordView},
+};
 
 #[derive(Debug)]
 pub struct EditWordController<'a> {
@@ -13,14 +16,6 @@ pub struct EditWordController<'a> {
 }
 
 impl<'a> EditWordController<'a> {
-    pub fn set_is_running(&mut self, is_running: bool) {
-        self.is_running = is_running
-    }
-
-    pub fn is_running(&self) -> bool {
-        self.is_running
-    }
-
     pub fn set_eng(&mut self, eng: &str) {
         self.model.set_eng(eng);
     }
@@ -29,7 +24,7 @@ impl<'a> EditWordController<'a> {
         self.model.chs_mut().clear();
     }
 
-    pub fn chs(&mut self) -> String {
+    fn chs(&mut self) -> String {
         let mut text = String::new();
         self.model.chs().lines().iter().for_each(|line| {
             if !line.trim().is_empty() {
@@ -45,8 +40,20 @@ impl<'a> EditWordController<'a> {
             model: EditWordModel::new(),
         }
     }
+}
 
-    pub fn handle_event(&mut self) -> std::io::Result<Option<String>> {
+impl<'a> Controller for EditWordController<'a> {
+    type Item = Option<String>;
+
+    fn set_is_running(&mut self, is_running: bool) {
+        self.is_running = is_running
+    }
+
+    fn is_running(&self) -> bool {
+        self.is_running
+    }
+
+    fn handle_event(&mut self) -> std::io::Result<Self::Item> {
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
@@ -78,7 +85,7 @@ impl<'a> EditWordController<'a> {
         Ok(None)
     }
 
-    pub fn draw(&self, frame: &mut Frame) {
+    fn draw(&self, frame: &mut Frame) {
         let view = EditWordView::new(self.model.eng(), self.model.chs(), (50, 25));
         frame.render_widget(Clear, view.area(frame.area()));
         frame.render_widget(&view, frame.area());
