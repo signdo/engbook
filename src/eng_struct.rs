@@ -1,27 +1,22 @@
 use serde::{Deserialize, Serialize};
-use time::{Date, OffsetDateTime};
 
-pub(crate) mod article;
+pub(crate) mod contents;
+pub(crate) mod metainfo;
 pub(crate) mod raw_words;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct EngStruct {
-    pub article: article::Article,
+    pub contents: contents::Contents,
     pub raw_words: raw_words::RawWords,
-    create_date: Date,
-    update_date: Date,
-    owned_book: String,
+    pub metainfo: metainfo::MetaInfo,
 }
 
 impl Default for EngStruct {
     fn default() -> Self {
-        let now_date = OffsetDateTime::now_local().unwrap().date();
         Self {
-            article: article::Article::new(),
+            contents: contents::Contents::new(),
             raw_words: raw_words::RawWords::new(),
-            create_date: now_date,
-            update_date: now_date,
-            owned_book: "Untitled".to_owned(),
+            metainfo: metainfo::MetaInfo::new(),
         }
     }
 }
@@ -29,34 +24,6 @@ impl Default for EngStruct {
 impl EngStruct {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    pub fn create_date(&self) -> &Date {
-        &self.create_date
-    }
-
-    pub fn set_create_date(&mut self, date: &Date) {
-        self.create_date = date.to_owned();
-    }
-
-    pub fn update_date(&self) -> &Date {
-        &self.update_date
-    }
-
-    pub fn set_update_date(&mut self, date: &Date) {
-        self.update_date = date.to_owned();
-    }
-
-    pub fn set_owned_book(&mut self, owned_book: &str) {
-        if owned_book.is_empty() {
-            self.owned_book = "Untitled".to_owned()
-        } else {
-            self.owned_book = owned_book.to_owned()
-        }
-    }
-
-    pub fn owned_book(&self) -> &str {
-        &self.owned_book
     }
 
     pub fn to_json(&self) -> serde_json::Result<String> {
@@ -84,10 +51,10 @@ impl EngStruct {
     }
 
     pub fn to_text(&self) -> String {
-        let title = self.article.title();
-        let author = self.article.author();
-        let contents = self.article.contents().join("\n");
-        format!("{title}\n{author}\n\n{contents}\n")
+        let title = self.metainfo.title();
+        let author = self.metainfo.author();
+        let body = self.contents.body().join("\n");
+        format!("{title}\n{author}\n\n{body}\n")
     }
 
     pub fn from_text(contents: &str) -> Self {
@@ -99,9 +66,9 @@ impl EngStruct {
                 Some(line.trim())
             }
         });
-        data.article.set_title(contents.next().unwrap_or(""));
-        data.article.set_author(contents.next().unwrap_or(""));
-        data.article.set_contents(contents.next().unwrap_or(""));
+        data.metainfo.set_title(contents.next().unwrap_or(""));
+        data.metainfo.set_author(contents.next().unwrap_or(""));
+        data.contents.set_body(contents.next().unwrap_or(""));
         data
     }
 }

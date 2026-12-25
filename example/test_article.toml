@@ -1,9 +1,12 @@
+[metainfo]
 create_date = "2026-12-13"
 update_date = "2026-12-13"
 owned_book = "test"
+title = "Test Article"
+author = "My Self"
 
-[article]
-contents = [
+[contents]
+body = [
   "1. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum.",
   "2. Possunt, conficiuntur et angore et metu maximeque cruciantur, cum sero sentiunt frustra se aut pecuniae studuisse aut imperiis aut opibus aut gloriae. Nullas enim consequuntur voluptates, quarum potiendi spe inflammati multos labores magnosque susceperant. Ecce autem alii minuti et angusti aut omnia semper desperantes.",
   "3. In medium Epicuri ratio, quae plerisque notissima est. Quam a nobis explicatam esse his litteris arbitramur, in quibus, quantum potuimus, non modo quid nobis probaretur, sed etiam quid a singulis philosophiae disciplinis.",
@@ -11,8 +14,6 @@ contents = [
   "5. Possunt, conficiuntur et angore et metu maximeque cruciantur, cum sero sentiunt frustra se aut pecuniae studuisse aut imperiis aut opibus aut gloriae. Nullas enim consequuntur voluptates, quarum potiendi spe inflammati multos labores magnosque susceperant. Ecce autem alii minuti et angusti aut omnia semper desperantes.",
   "6. In medium Epicuri ratio, quae plerisque notissima est. Quam a nobis explicatam esse his litteris arbitramur, in quibus, quantum potuimus, non modo quid nobis probaretur, sed etiam quid a singulis philosophiae disciplinis.",
 ]
-title = "Test Article"
-author = "My Self"
 
 [raw_words.words]
 fish = "鱼"

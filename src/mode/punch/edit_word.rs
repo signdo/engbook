@@ -25,6 +25,10 @@ impl<'a> EditWordController<'a> {
         self.model.set_eng(eng);
     }
 
+    pub fn clear(&mut self) {
+        self.model.chs_mut().clear();
+    }
+
     pub fn chs(&mut self) -> String {
         let mut text = String::new();
         self.model.chs().lines().iter().for_each(|line| {
@@ -42,16 +46,22 @@ impl<'a> EditWordController<'a> {
         }
     }
 
-    pub fn handle_event(&mut self) -> std::io::Result<()> {
+    pub fn handle_event(&mut self) -> std::io::Result<Option<String>> {
         match event::read()? {
             Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
                 match key_event.code {
                     KeyCode::Esc => {
-                        self.model.chs_mut().clear();
+                        self.clear();
                         self.set_is_running(false);
+                        return Ok(None);
                     }
                     KeyCode::Enter => {
                         self.set_is_running(false);
+                        if self.model.chs().is_empty() {
+                            return Ok(None);
+                        } else {
+                            return Ok(Some(self.chs()));
+                        }
                     }
                     KeyCode::Backspace
                     | KeyCode::Char(_)
@@ -65,7 +75,7 @@ impl<'a> EditWordController<'a> {
             }
             _ => {}
         }
-        Ok(())
+        Ok(None)
     }
 
     pub fn draw(&self, frame: &mut Frame) {
@@ -144,6 +154,7 @@ mod view {
         pub fn new(eng: &'a str, chs: &'a TextArea, rect: (u16, u16)) -> Self {
             Self { eng, chs, rect }
         }
+
         pub fn area(&self, area: Rect) -> Rect {
             centered_area(self.rect.0, self.rect.1, area)
         }
